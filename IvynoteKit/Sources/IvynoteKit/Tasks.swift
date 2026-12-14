@@ -272,6 +272,29 @@ public enum Tasks {
         return lines.joined(separator: "\n")
     }
 
+    /// Toggles the n-th task checkbox in source order (0-based), matching the
+    /// AST `item.task.index` numbering. Preserves due/repeat completion logic.
+    public static func toggleByIndex(_ body: String, index: Int, today: Date = Date(), calendar: Calendar = .current) -> String {
+        let tasks = parse(body)
+        guard index >= 0, index < tasks.count else { return body }
+        return toggle(body, line: tasks[index].line, today: today, calendar: calendar)
+    }
+
+    /// Parses a `YYYY-MM-DD` date string (and optional `HH:MM` time) into a `Due`.
+    public static func parseDue(date: String, time: String? = nil) -> Due? {
+        guard let ymd = validDate(Substring(date)) else { return nil }
+        var hour: Int?
+        var minute: Int?
+        if let time, !time.isEmpty {
+            let parts = time.split(separator: ":").compactMap { Int($0) }
+            if parts.count == 2, (0...23).contains(parts[0]), (0...59).contains(parts[1]) {
+                hour = parts[0]
+                minute = parts[1]
+            }
+        }
+        return Due(year: ymd.0, month: ymd.1, day: ymd.2, hour: hour, minute: minute)
+    }
+
     /// A hash that stays the same across launches (Swift's `hashValue` does not).
     static func stableHash(_ s: String) -> String {
         var h: UInt32 = 2_166_136_261

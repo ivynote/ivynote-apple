@@ -397,6 +397,24 @@ public protocol Strings: Sendable {
     func agendaDay(_ day: Tasks.Due, today: Tasks.Due) -> String
     /// A month branch: 本月稍后, 12月, 2027年1月.
     func agendaMonth(_ month: Tasks.Due, today: Tasks.Due) -> String
+
+    // Native Markdown rendering & reading mode
+    var readingMode: String { get }
+    var editMode: String { get }
+    var enterReadingMode: String { get }
+    var exitReadingMode: String { get }
+    var lockedNoteNotice: String { get }
+    var queryNoteNotice: String { get }
+    var imageLoadFailed: String { get }
+    var imageTapToRetry: String { get }
+    var attachmentFallbackName: String { get }
+    var taskCheckboxLabel: String { get }
+    var taskCompletedLabel: String { get }
+    var taskIncompleteLabel: String { get }
+    /// Human-readable due date label: 今天 09:00, 明天, 周五, 11月20日, 2027年1月3日.
+    func describeDue(_ due: Tasks.Due, today: Tasks.Due) -> String
+    /// Human-readable repeat rule label: 每天, 每 2 周, 每个工作日.
+    func describeRepeat(_ rule: Tasks.Repeat) -> String
 }
 
 public struct ZhStrings: Strings {
@@ -811,6 +829,62 @@ public struct ZhStrings: Strings {
     }
     public func daysLeft(_ days: Int) -> String {
         days == 0 ? "今天" : days > 0 ? "\(days) 天后" : "逾期 \(-days) 天"
+    }
+
+    // Native Markdown rendering & reading mode
+    public let readingMode = "阅读模式"
+    public let editMode = "编辑模式"
+    public let enterReadingMode = "阅读模式"
+    public let exitReadingMode = "返回编辑"
+    public let lockedNoteNotice = "这篇笔记已用密码保护。"
+    public let queryNoteNotice = "笔记查询：在常青笔记中查看结果。"
+    public let imageLoadFailed = "图片加载失败"
+    public let imageTapToRetry = "点击重试"
+    public let attachmentFallbackName = "文件"
+    public let taskCheckboxLabel = "任务复选框"
+    public let taskCompletedLabel = "已完成"
+    public let taskIncompleteLabel = "未完成"
+    public func describeDue(_ due: Tasks.Due, today: Tasks.Due) -> String {
+        let diff = agendaDaysBetween(today, due)
+        let day: String
+        if diff == 0 {
+            day = "今天"
+        } else if diff == 1 {
+            day = "明天"
+        } else if diff == 2 {
+            day = "后天"
+        } else if diff == -1 {
+            day = "昨天"
+        } else if diff > 1 && diff < 7 {
+            let wd = ["周日", "周一", "周二", "周三", "周四", "周五", "周六"]
+            day = wd[agendaWeekday(due)]
+        } else if due.year == today.year {
+            day = "\(due.month)月\(due.day)日"
+        } else {
+            day = "\(due.year)年\(due.month)月\(due.day)日"
+        }
+        return due.hour != nil ? "\(day) \(due.timeText)" : day
+    }
+    public func describeRepeat(_ rule: Tasks.Repeat) -> String {
+        if rule.unit == "weekday" { return "每个工作日" }
+        if rule.every == 1 {
+            switch rule.unit {
+            case "day": return "每天"
+            case "week": return "每周"
+            case "month": return "每月"
+            case "year": return "每年"
+            default: return rule.text
+            }
+        }
+        let unit: String
+        switch rule.unit {
+        case "day": unit = "天"
+        case "week": unit = "周"
+        case "month": unit = "个月"
+        case "year": unit = "年"
+        default: unit = rule.unit
+        }
+        return "每 \(rule.every) \(unit)"
     }
 }
 
@@ -1234,6 +1308,48 @@ public struct EnStrings: Strings {
         if days == 0 { return "today" }
         if days > 0 { return days == 1 ? "in 1 day" : "in \(days) days" }
         return days == -1 ? "1 day overdue" : "\(-days) days overdue"
+    }
+
+    // Native Markdown rendering & reading mode
+    public let readingMode = "Reading mode"
+    public let editMode = "Edit mode"
+    public let enterReadingMode = "Reading mode"
+    public let exitReadingMode = "Back to editing"
+    public let lockedNoteNotice = "This note is password protected."
+    public let queryNoteNotice = "Note query: open it in ivyNote to see its results."
+    public let imageLoadFailed = "Failed to load image"
+    public let imageTapToRetry = "Tap to retry"
+    public let attachmentFallbackName = "file"
+    public let taskCheckboxLabel = "Task checkbox"
+    public let taskCompletedLabel = "Completed"
+    public let taskIncompleteLabel = "Incomplete"
+    public func describeDue(_ due: Tasks.Due, today: Tasks.Due) -> String {
+        let diff = agendaDaysBetween(today, due)
+        let mon = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
+        let day: String
+        if diff == 0 {
+            day = "Today"
+        } else if diff == 1 {
+            day = "Tomorrow"
+        } else if diff == -1 {
+            day = "Yesterday"
+        } else if diff > 1 && diff < 7 {
+            let wd = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"]
+            day = wd[agendaWeekday(due)]
+        } else if due.year == today.year {
+            day = "\(mon[max(0, min(11, due.month - 1))]) \(due.day)"
+        } else {
+            day = "\(mon[max(0, min(11, due.month - 1))]) \(due.day), \(due.year)"
+        }
+        return due.hour != nil ? "\(day) \(due.timeText)" : day
+    }
+    public func describeRepeat(_ rule: Tasks.Repeat) -> String {
+        if rule.unit == "weekday" { return "Every weekday" }
+        let trimmed = rule.text.trimmingCharacters(in: .whitespaces)
+        if trimmed.lowercased().hasPrefix("every") {
+            return "Every" + trimmed.dropFirst(5)
+        }
+        return trimmed
     }
 }
 

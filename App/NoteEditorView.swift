@@ -17,6 +17,8 @@ struct NoteEditorView: View {
     @State private var inserter = AttachmentInserter()
     @State private var sharing = false
     @State private var showHistory = false
+    @State private var readingMode = false
+    @State private var scrollToHeadingSlug: String?
 
     var body: some View {
         if let note = engine.notes[noteID] {
@@ -32,13 +34,27 @@ struct NoteEditorView: View {
                     .background(.orange.opacity(0.12))
                 }
                 NoteMetaBar(note: note, uploading: activeUploads)
-                MarkdownEditor(host: host)
+                if readingMode {
+                    NoteMarkdownReader(
+                        markdown: note.body,
+                        variant: .reading,
+                        interactiveTasks: !note.isTrashed,
+                        scrollToHeadingSlug: scrollToHeadingSlug
+                    ) { taskIndex in
+                        let updated = Tasks.toggleByIndex(note.body, index: taskIndex)
+                        if updated != note.body {
+                            engine.updateNote(noteID, .init(body: updated))
+                        }
+                    }
+                } else {
+                    MarkdownEditor(host: host)
+                }
             }
             // The page's --surface, so the title and the body are one sheet.
             .background(colorScheme == .dark ? Color(red: 25 / 255, green: 27 / 255, blue: 30 / 255) : .white)
             #if os(iOS)
             .safeAreaInset(edge: .bottom, spacing: 0) {
-                if host.focused && !note.isTrashed { FormatBar(host: host, pickers: $pickers) }
+                if !readingMode && host.focused && !note.isTrashed { FormatBar(host: host, pickers: $pickers) }
             }
             #endif
             .modifier(AttachmentPickers(state: $pickers) { files in add(files) })
@@ -63,42 +79,8 @@ struct NoteEditorView: View {
                 Button(L.cancel, role: .cancel) {}
                 Button(L.save) { rename() }
             }
-            .modifier(NoteOutline(text: note.body))
-            .toolbar {
-                if !note.isTrashed {
-                    InsertMenu(pickers: $pickers)
-                    // A protected note is never shared: the server cannot read it.
-                    if !host.isProtected {
-                        Button(L.share, systemImage: "square.and.arrow.up") { sharing = true }
-                            .help(L.shareAndExport)
-                    }
-                    Menu(L.more, systemImage: "ellipsis.circle") {
-                        if !host.isLocked {
-                            Button(L.dateAndReminder, systemImage: "calendar.badge.clock") { host.command("due") }
-                            Divider()
-                            if host.isProtected {
-                                Button(L.lockNoteNow, systemImage: "lock") { host.command("lock") }
-                                Button(L.changeNotePassword, systemImage: "key") { host.command("changePassword") }
-                                Button(L.removeNotePassword, systemImage: "lock.open") { host.command("unprotect") }
-                            } else {
-                                Button(L.protectNote, systemImage: "lock") { host.command("protect") }
-                            }
-                            Divider()
-                        }
-                        Button(note.pinned ? L.unpin : L.pin, systemImage: note.pinned ? "pin.slash" : "pin") {
-                            engine.updateNote(noteID, .init(pinned: !note.pinned))
-                        }
-                        MoveToFolderMenu(note: note)
-                        if !library.ref.isLocal {
-                            Button(L.history, systemImage: "clock.arrow.circlepath") { showHistory = true }
-                        }
-                        Divider()
-                        Button(L.moveToTrash, systemImage: "trash", role: .destructive) {
-                            engine.updateNote(noteID, .init(trashed: true))
-                        }
-                    }
-                }
-            }
+            .modifier(NoteOutline(text: note.body, readingMode: readingMode, scrollToHeadingSlug: $scrollToHeadingSlug))
+            .toolbar { noteToolbar(for: note) }
             .onAppear {
                 host.setTheme(dark: colorScheme == .dark)
                 host.setLanguage(LanguageSettings.shared.current)
@@ -127,6 +109,71 @@ struct NoteEditorView: View {
             .onChange(of: note.isTrashed) { _, trashed in host.setReadonly(trashed) }
             .onChange(of: colorScheme) { _, scheme in host.setTheme(dark: scheme == .dark) }
             .onChange(of: LanguageSettings.shared.current) { _, language in host.setLanguage(language) }
+        }
+    }
+
+    @ToolbarContentBuilder
+    private func noteToolbar(for note: Note) -> some ToolbarContent {
+        ToolbarItem(placement: .primaryAction) {
+            Button {
+                withAnimation(.snappy(duration: 0.18)) { readingMode.toggle() }
+            } label: {
+                Label(
+                    readingMode ? L.exitReadingMode : L.enterReadingMode,
+                    systemImage: readingMode ? "pencil" : "book"
+                )
+            }
+            .keyboardShortcut("r", modifiers: [.command, .shift])
+            .help((readingMode ? L.exitReadingMode : L.enterReadingMode) + " ⇧⌘R")
+        }
+        if !note.isTrashed {
+            if !readingMode {
+                ToolbarItem(placement: .primaryAction) {
+                    InsertMenu(pickers: $pickers)
+                }
+            }
+            if !host.isProtected {
+                ToolbarItem(placement: .primaryAction) {
+                    Button(L.share, systemImage: "square.and.arrow.up") { sharing = true }
+                        .help(L.shareAndExport)
+                }
+            }
+            ToolbarItem(placement: .primaryAction) {
+                Menu(L.more, systemImage: "ellipsis.circle") {
+                    Button(
+                        readingMode ? L.exitReadingMode : L.enterReadingMode,
+                        systemImage: readingMode ? "pencil" : "book"
+                    ) {
+                        withAnimation(.snappy(duration: 0.18)) { readingMode.toggle() }
+                    }
+                    Divider()
+                    if !host.isLocked {
+                        if !readingMode {
+                            Button(L.dateAndReminder, systemImage: "calendar.badge.clock") { host.command("due") }
+                            Divider()
+                        }
+                        if host.isProtected {
+                            Button(L.lockNoteNow, systemImage: "lock") { host.command("lock") }
+                            Button(L.changeNotePassword, systemImage: "key") { host.command("changePassword") }
+                            Button(L.removeNotePassword, systemImage: "lock.open") { host.command("unprotect") }
+                        } else {
+                            Button(L.protectNote, systemImage: "lock") { host.command("protect") }
+                        }
+                        Divider()
+                    }
+                    Button(note.pinned ? L.unpin : L.pin, systemImage: note.pinned ? "pin.slash" : "pin") {
+                        engine.updateNote(noteID, .init(pinned: !note.pinned))
+                    }
+                    MoveToFolderMenu(note: note)
+                    if !library.ref.isLocal {
+                        Button(L.history, systemImage: "clock.arrow.circlepath") { showHistory = true }
+                    }
+                    Divider()
+                    Button(L.moveToTrash, systemImage: "trash", role: .destructive) {
+                        engine.updateNote(noteID, .init(trashed: true))
+                    }
+                }
+            }
         }
     }
 
@@ -165,6 +212,8 @@ struct NoteOutline: ViewModifier {
     @Environment(EditorHost.self) private var host
     @Environment(\.horizontalSizeClass) private var sizeClass
     let text: String
+    var readingMode: Bool = false
+    @Binding var scrollToHeadingSlug: String?
 
     @AppStorage("ivy.outline") private var pinned = false
     @State private var sheet = false
@@ -185,7 +234,11 @@ struct NoteOutline: ViewModifier {
                 // false while the sheet is still sliding away.
                 let headings = Outline.headings(in: text)
                 OutlineView(headings: headings, current: Outline.current(in: headings, top: host.topLine)) { line in
-                    host.scrollToLine(line)
+                    if readingMode, let heading = headings.first(where: { $0.line == line }) {
+                        scrollToHeadingSlug = RenderAST.slug(heading.text)
+                    } else {
+                        host.scrollToLine(line)
+                    }
                     if compact { sheet = false }
                 } onClose: {
                     shown.wrappedValue = false

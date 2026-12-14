@@ -9,7 +9,6 @@ struct HistoryView: View {
     @Environment(Library.self) private var library
     @Environment(\.dismiss) private var dismiss
     @Environment(\.horizontalSizeClass) private var sizeClass
-    @Environment(\.colorScheme) private var colorScheme
     let noteID: String
 
     @State private var revisions: [Revision] = []
@@ -18,7 +17,6 @@ struct HistoryView: View {
     @State private var error: String?
     @State private var source = false
     @State private var confirmRestore = false
-    @State private var preview: EditorHost?
 
     var body: some View {
         NavigationStack {
@@ -122,8 +120,8 @@ struct HistoryView: View {
                             .frame(maxWidth: .infinity, alignment: .leading)
                             .padding(18)
                     }
-                } else if let preview {
-                    MarkdownEditor(host: preview)
+                } else {
+                    NoteMarkdownReader(markdown: body, variant: .standard, interactiveTasks: false)
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
@@ -160,12 +158,6 @@ struct HistoryView: View {
             let full = try await api.revision(noteID, r.rev)
             guard selected?.rev == r.rev else { return }
             selected = full
-            if preview == nil {
-                let host = EditorHost(account: library.account, engine: engine, readonly: true)
-                host.setTheme(dark: colorScheme == .dark)
-                preview = host
-            }
-            preview?.show(full.body ?? "")
         } catch {
             self.error = error.localizedDescription
         }

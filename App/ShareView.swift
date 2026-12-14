@@ -9,7 +9,6 @@ import UniformTypeIdentifiers
 struct ShareView: View {
     @Environment(SyncEngine.self) private var engine
     @Environment(Library.self) private var library
-    @Environment(EditorHost.self) private var host
     @Environment(\.dismiss) private var dismiss
     let noteID: String
 
@@ -288,7 +287,16 @@ struct ShareView: View {
     private func copyAs(rich: Bool) async {
         do {
             let md = try await publicMarkdown()
-            if rich, let html = await host.render(md) {
+            if rich {
+                let attachments = engine.attachments
+                let uploads = engine.uploads
+                let html = MarkdownHTMLRenderer.render(
+                    markdown: md,
+                    options: .init(
+                        strings: L,
+                        resourceKind: { id in attachments[id]?.kind ?? uploads[id]?.kind }
+                    )
+                )
                 Clipboard.copy(md, html: html)
             } else {
                 Clipboard.copy(md)

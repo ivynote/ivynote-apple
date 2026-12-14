@@ -1,13 +1,22 @@
 # Uses the Xcode app even when xcode-select points at the Command Line Tools.
 export DEVELOPER_DIR ?= /Applications/Xcode.app/Contents/Developer
 
-.PHONY: project open test test-live build-ios build-mac clean
+.PHONY: project open test test-live tokens check-tokens snapshots build-ios build-mac clean
 
 project:            ## Generate Ivynote.xcodeproj from project.yml
 	xcodegen generate
 
 open: project       ## Generate and open in Xcode
 	open Ivynote.xcodeproj
+
+tokens:             ## Generate RenderTokens.swift from spec/render/tokens.json
+	python3 scripts/gen-render-tokens.py
+
+check-tokens:       ## Verify RenderTokens.swift is up to date with tokens.json
+	python3 scripts/gen-render-tokens.py --check
+
+snapshots:          ## Regenerate macOS TextKit 2 fixture snapshots under spec/render/apple/
+	cd IvynoteKit && IVY_WRITE_SNAPSHOTS=1 swift test --filter RenderSnapshotAndPerfTests/testRenderAllFixturesToPNG
 
 test:               ## IvynoteKit unit tests (no simulator needed)
 	cd IvynoteKit && swift test

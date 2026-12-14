@@ -378,7 +378,7 @@ public struct RenderProseTokens: Equatable, Sendable {
 
 public enum RenderTokens {
     public static let version: Int = 1
-    public static let sourceSHA256: String = "0e199db53b7f9b93251305dc92358bf6dda1e50035655b120fc19333b2a05d6a"
+    public static let sourceSHA256: String = "749d7fbc675008c718000705f3e0f96fb9e9928f6d56cd8b4c624b6a0277c07e"
 
     public static let lightPalette = RenderPalette(
         canvas: RenderRGB(r: 247, g: 248, b: 249),

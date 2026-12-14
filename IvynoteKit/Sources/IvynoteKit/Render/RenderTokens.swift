@@ -378,7 +378,7 @@ public struct RenderProseTokens: Equatable, Sendable {
 
 public enum RenderTokens {
     public static let version: Int = 1
-    public static let sourceSHA256: String = "cad53fcddc8f81be4dc6273f1efd0c73787dd0e510330e78b4e0fedc7b118806"
+    public static let sourceSHA256: String = "ae36fb397c76435486e41b3529b457b553a794792daf5feefa1e269b247c5b80"
 
     public static let lightPalette = RenderPalette(
         canvas: RenderRGB(r: 247, g: 248, b: 249),
@@ -436,7 +436,7 @@ public enum RenderTokens {
         "-apple-system", "BlinkMacSystemFont", "SF Pro Text", "Inter", "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Noto Sans SC", "Noto Sans CJK SC", "Source Han Sans SC", "Microsoft YaHei", "sans-serif"
     ]
     public static let fontSerif: [String] = [
-        "Iowan Old Style", "Charter", "Source Serif 4", "Songti SC", "Noto Serif SC", "Noto Serif CJK SC", "Source Han Serif SC", "STSong", "Georgia", "serif"
+        "Iowan Old Style", "Charter", "Source Serif 4", "Noto Serif", "Georgia", "Songti SC", "Noto Serif SC", "Noto Serif CJK SC", "Source Han Serif SC", "STSong", "serif"
     ]
     public static let fontMono: [String] = [
         "SF Mono", "JetBrains Mono", "ui-monospace", "SFMono-Regular", "Menlo", "Consolas", "PingFang SC", "monospace"

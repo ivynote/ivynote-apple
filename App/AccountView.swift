@@ -59,7 +59,6 @@ struct AccountView: View {
                             .textSelection(.enabled)
                             .help("ivynote \(RenderTokens.coreCommit)")
                     }
-                    LabeledContent(L.renderSpec, value: "v\(RenderTokens.version)")
                 }
                 Section {
                     Button(role: .destructive) { confirmSignOut = true } label: {

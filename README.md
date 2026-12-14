@@ -56,7 +56,7 @@ make open
 Every `make` build target (`project`, `open`, `test`, `build-mac`, `build-ios`,
 `snapshots`) first runs `make sync-spec`: it syncs the shared render spec (the
 "core") into `spec/render/`, records in `spec/render/VERSION` which ivynote
-version and commit it comes from (shown under Account → About), and regenerates
+version and commit it comes from (shown as the core version under Account → About), and regenerates
 `RenderTokens.swift`. The source is a sibling `../ivynote` checkout if there is
 one, else `ivynote@main` from GitHub (needs `gh auth login` or
 `IVYNOTE_SPEC_TOKEN`; `IVYNOTE_SPEC_REF=<ref>` picks a version), else the

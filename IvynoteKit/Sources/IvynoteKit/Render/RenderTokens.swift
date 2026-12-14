@@ -378,7 +378,7 @@ public struct RenderProseTokens: Equatable, Sendable {
 
 public enum RenderTokens {
     public static let version: Int = 1
-    public static let sourceSHA256: String = "749d7fbc675008c718000705f3e0f96fb9e9928f6d56cd8b4c624b6a0277c07e"
+    public static let sourceSHA256: String = "cad53fcddc8f81be4dc6273f1efd0c73787dd0e510330e78b4e0fedc7b118806"
 
     public static let lightPalette = RenderPalette(
         canvas: RenderRGB(r: 247, g: 248, b: 249),
@@ -433,10 +433,10 @@ public enum RenderTokens {
     }
 
     public static let fontSans: [String] = [
-        "-apple-system", "BlinkMacSystemFont", "SF Pro Text", "Inter", "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Noto Sans SC", "Microsoft YaHei", "sans-serif"
+        "-apple-system", "BlinkMacSystemFont", "SF Pro Text", "Inter", "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Noto Sans SC", "Noto Sans CJK SC", "Source Han Sans SC", "Microsoft YaHei", "sans-serif"
     ]
     public static let fontSerif: [String] = [
-        "Iowan Old Style", "Charter", "Source Serif 4", "Songti SC", "Noto Serif SC", "Source Han Serif SC", "STSong", "Georgia", "serif"
+        "Iowan Old Style", "Charter", "Source Serif 4", "Songti SC", "Noto Serif SC", "Noto Serif CJK SC", "Source Han Serif SC", "STSong", "Georgia", "serif"
     ]
     public static let fontMono: [String] = [
         "SF Mono", "JetBrains Mono", "ui-monospace", "SFMono-Regular", "Menlo", "Consolas", "PingFang SC", "monospace"

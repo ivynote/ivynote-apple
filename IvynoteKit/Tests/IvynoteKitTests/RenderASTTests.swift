@@ -50,6 +50,16 @@ final class RenderASTTests: XCTestCase {
 
     // MARK: - Token Staleness & Semantics
 
+    func testCoreVersionMatchesSpecStamp() throws {
+        let stamp = try String(contentsOf: Self.specDir.appendingPathComponent("VERSION"), encoding: .utf8)
+        func value(_ key: String) -> String? {
+            stamp.split(separator: "\n").first { $0.hasPrefix("\(key)=") }.map { String($0.dropFirst(key.count + 1)) }
+        }
+        XCTAssertEqual(RenderTokens.coreDescribe, value("describe"), "RenderTokens.swift is stale relative to spec/render/VERSION — run `make tokens`")
+        XCTAssertEqual(RenderTokens.coreCommit, value("commit"))
+        XCTAssertNotEqual(RenderTokens.coreDescribe, "unknown")
+    }
+
     func testRenderTokensMatchSpecJSON() throws {
         let tokensURL = Self.specDir.appendingPathComponent("tokens.json")
         let data = try Data(contentsOf: tokensURL)

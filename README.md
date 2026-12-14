@@ -54,14 +54,17 @@ make open
 ```
 
 Every `make` build target (`project`, `open`, `test`, `build-mac`, `build-ios`,
-`snapshots`) first runs `make sync-spec`, which syncs the shared render spec into
-`spec/render/` and regenerates `RenderTokens.swift`. It takes the spec from a
-sibling `../ivynote` checkout if there is one, else fetches `ivynote@main` from
-GitHub (needs `gh auth login` or `IVYNOTE_SPEC_TOKEN`), else keeps the committed
-copy with a warning. Use `IVYNOTE_SPEC_REF=<ref>` to pick a version and
-`IVYNOTE_SPEC_SYNC=0` to skip. Commit `spec/render/` and `RenderTokens.swift` if
-the sync changed them. Building from Xcode alone does not sync; run
-`make sync-spec` (or `make open`) first.
+`snapshots`) first runs `make sync-spec`: it syncs the shared render spec (the
+"core") into `spec/render/`, records in `spec/render/VERSION` which ivynote
+version and commit it comes from (shown under Account → About), and regenerates
+`RenderTokens.swift`. The source is a sibling `../ivynote` checkout if there is
+one, else `ivynote@main` from GitHub (needs `gh auth login` or
+`IVYNOTE_SPEC_TOKEN`; `IVYNOTE_SPEC_REF=<ref>` picks a version), else the
+committed copy. Commit `spec/render/` and `RenderTokens.swift` with your change
+when the sync updates them. CI and release builds never fetch: they build the
+committed copy and `make check-spec` verifies it against `VERSION`, so a release
+ships exactly the spec its commit pins. Building from Xcode alone does not sync;
+run `make sync-spec` (or `make open`) first.
 
 `make test` runs the IvynoteKit tests. `make test-live SERVER=http://127.0.0.1:18080`
 also runs an account lifecycle test against a real server: it registers a

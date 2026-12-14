@@ -51,6 +51,16 @@ struct AccountView: View {
                     }
                 }
                 AttachmentCacheSection(notice: $notice)
+                Section(L.about) {
+                    LabeledContent(L.appVersion, value: Self.appVersion)
+                    // Which ivynote the shared rendering core (spec/render) comes from.
+                    LabeledContent(L.coreVersion) {
+                        Text(RenderTokens.coreDescribe)
+                            .textSelection(.enabled)
+                            .help("ivynote \(RenderTokens.coreCommit)")
+                    }
+                    LabeledContent(L.renderSpec, value: "v\(RenderTokens.version)")
+                }
                 Section {
                     Button(role: .destructive) { confirmSignOut = true } label: {
                         if signingOut { ProgressView() } else { Text(L.signOut) }
@@ -73,6 +83,13 @@ struct AccountView: View {
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) { Button(L.done) { dismiss() } }
             }
+    }
+
+    private static var appVersion: String {
+        let info = Bundle.main.infoDictionary
+        let version = info?["CFBundleShortVersionString"] as? String ?? "dev"
+        let build = info?["CFBundleVersion"] as? String
+        return build.map { "\(version) (\($0))" } ?? version
     }
 
     private var signOutMessage: String {

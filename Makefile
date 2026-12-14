@@ -1,17 +1,22 @@
 # Uses the Xcode app even when xcode-select points at the Command Line Tools.
 export DEVELOPER_DIR ?= /Applications/Xcode.app/Contents/Developer
 
-# Every build first syncs the shared render spec from ivynote (see
+# Every build first syncs the shared render spec from ivynote into spec/render/,
+# stamps spec/render/VERSION and regenerates RenderTokens.swift (see
 # scripts/sync-render-spec.sh): ../ivynote if present, else ivynote@IVYNOTE_SPEC_REF
-# from GitHub, else the vendored copy; then regenerates RenderTokens.swift.
-# IVYNOTE_SPEC_SYNC=0 skips it.
+# from GitHub. Commit spec/render with your change. With CI set (or
+# IVYNOTE_SPEC_SYNC=0) it only checks the committed copy against the stamp, so
+# CI and release builds ship exactly what is committed.
 IVYNOTE_SPEC_REF ?= main
 export IVYNOTE_SPEC_REF
 
-.PHONY: sync-spec project open test test-live test-release tokens check-tokens snapshots build-ios build-mac clean
+.PHONY: sync-spec check-spec project open test test-live test-release tokens check-tokens snapshots build-ios build-mac clean
 
 sync-spec:          ## Sync spec/render from ivynote and regenerate RenderTokens.swift
 	bash scripts/sync-render-spec.sh
+
+check-spec:         ## Check spec/render matches spec/render/VERSION
+	bash scripts/sync-render-spec.sh --check
 
 project: sync-spec  ## Sync the spec, then generate Ivynote.xcodeproj from project.yml
 	xcodegen generate

@@ -14,6 +14,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 TOKENS_PATH = ROOT / "spec" / "render" / "tokens.json"
+STAMP_PATH = ROOT / "spec" / "render" / "VERSION"
 OUT_PATH = ROOT / "IvynoteKit" / "Sources" / "IvynoteKit" / "Render" / "RenderTokens.swift"
 
 
@@ -84,8 +85,20 @@ def swift_opt(val, fn) -> str:
     return "nil" if val is None else fn(val)
 
 
+def read_stamp() -> dict[str, str]:
+    """describe/commit of the ivynote the spec comes from (scripts/sync-render-spec.sh)."""
+    stamp = {"describe": "unknown", "commit": "unknown"}
+    if STAMP_PATH.exists():
+        for line in STAMP_PATH.read_text(encoding="utf-8").splitlines():
+            key, sep, value = line.partition("=")
+            if sep and key in stamp and value:
+                stamp[key] = value
+    return stamp
+
+
 def generate(tokens_bytes: bytes) -> str:
     data = json.loads(tokens_bytes.decode("utf-8"))
+    stamp = read_stamp()
     sha = hashlib.sha256(tokens_bytes).hexdigest()
 
     version = int(data["version"])
@@ -432,6 +445,9 @@ def generate(tokens_bytes: bytes) -> str:
     a("public enum RenderTokens {")
     a(f"    public static let version: Int = {version}")
     a(f"    public static let sourceSHA256: String = {swift_string(sha)}")
+    a("    /// The ivynote version (git describe) and commit the render spec comes from.")
+    a(f"    public static let coreDescribe: String = {swift_string(stamp['describe'])}")
+    a(f"    public static let coreCommit: String = {swift_string(stamp['commit'])}")
     a("")
 
     # Palettes

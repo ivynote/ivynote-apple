@@ -101,6 +101,10 @@ public protocol Strings: Sendable {
     var server: String { get }
     var status: String { get }
     var thisDevice: String { get }
+    var about: String { get }
+    var appVersion: String { get }
+    var coreVersion: String { get }
+    var renderSpec: String { get }
     var syncNow: String { get }
     var openAdmin: String { get }
     var signOut: String { get }
@@ -514,6 +518,10 @@ public struct ZhStrings: Strings {
     public let server = "服务器"
     public let status = "状态"
     public let thisDevice = "本设备"
+    public let about = "关于"
+    public let appVersion = "版本"
+    public let coreVersion = "内核"
+    public let renderSpec = "渲染规范"
     public let syncNow = "立即同步"
     public let openAdmin = "打开管理后台"
     public let signOut = "退出登录"
@@ -988,6 +996,10 @@ public struct EnStrings: Strings {
     public let server = "Server"
     public let status = "Status"
     public let thisDevice = "This device"
+    public let about = "About"
+    public let appVersion = "Version"
+    public let coreVersion = "Core"
+    public let renderSpec = "Render spec"
     public let syncNow = "Sync now"
     public let openAdmin = "Open admin console"
     public let signOut = "Sign out"

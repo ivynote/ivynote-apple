@@ -25,6 +25,13 @@ concurrency:
   group: ci-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
+env:
+  # `make` syncs spec/render from ivynote/ivynote (private) before building.
+  # IVYNOTE_SPEC_TOKEN: a token with read access to ivynote/ivynote contents;
+  # without it builds fall back to the vendored spec/render with a warning.
+  IVYNOTE_SPEC_TOKEN: ${{ secrets.IVYNOTE_SPEC_TOKEN }}
+  IVYNOTE_SPEC_STRICT: '0'
+
 jobs:
   test:
     name: IvynoteKit tests & checks
@@ -56,7 +63,7 @@ jobs:
             bash -n "$s"
           done
 
-          python3 scripts/gen-render-tokens.py --check
+          make check-tokens
 
       - name: Prepare test keychain
         run: |
@@ -73,12 +80,10 @@ jobs:
           echo "CI_TEST_KEYCHAIN=$KC" >> "$GITHUB_ENV"
 
       - name: Run IvynoteKit unit tests
-        working-directory: IvynoteKit
-        run: swift test
+        run: make test
 
       - name: Verify IvynoteKit release build
-        working-directory: IvynoteKit
-        run: swift build -c release
+        run: make test-release
 
       - name: Clean up test keychain
         if: always() && env.CI_TEST_KEYCHAIN != ''
@@ -100,8 +105,8 @@ jobs:
           command -v xcodegen >/dev/null 2>&1 || brew install xcodegen || brew install xcodegen
           xcodegen --version
 
-      - name: Generate Xcode project
-        run: xcodegen generate
+      - name: Sync render spec & generate Xcode project
+        run: make project
 
       - name: Build macOS (Debug)
         run: |
@@ -159,8 +164,8 @@ jobs:
           command -v xcodegen >/dev/null 2>&1 || brew install xcodegen || brew install xcodegen
           xcodegen --version
 
-      - name: Generate Xcode project
-        run: xcodegen generate
+      - name: Sync render spec & generate Xcode project
+        run: make project
 
       - name: Build iOS Simulator (Debug)
         run: |

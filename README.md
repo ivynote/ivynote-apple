@@ -53,6 +53,16 @@ cp Local.xcconfig.example Local.xcconfig   # set DEVELOPMENT_TEAM to your Team I
 make open
 ```
 
+Every `make` build target (`project`, `open`, `test`, `build-mac`, `build-ios`,
+`snapshots`) first runs `make sync-spec`, which syncs the shared render spec into
+`spec/render/` and regenerates `RenderTokens.swift`. It takes the spec from a
+sibling `../ivynote` checkout if there is one, else fetches `ivynote@main` from
+GitHub (needs `gh auth login` or `IVYNOTE_SPEC_TOKEN`), else keeps the committed
+copy with a warning. Use `IVYNOTE_SPEC_REF=<ref>` to pick a version and
+`IVYNOTE_SPEC_SYNC=0` to skip. Commit `spec/render/` and `RenderTokens.swift` if
+the sync changed them. Building from Xcode alone does not sync; run
+`make sync-spec` (or `make open`) first.
+
 `make test` runs the IvynoteKit tests. `make test-live SERVER=http://127.0.0.1:18080`
 also runs an account lifecycle test against a real server: it registers a
 throwaway account, so use a disposable data directory, e.g. in `ivynote/server`:

@@ -15,3 +15,6 @@ Local.xcconfig
 
 .DS_Store
 xcuserdata/
+
+# Render spec fetch cache (scripts/sync-render-spec.sh)
+.cache/

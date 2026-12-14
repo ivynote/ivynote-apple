@@ -31,6 +31,7 @@ on:
       - "project.yml"
       - "Config.xcconfig"
       - "Makefile"
+      - "scripts/sync-render-spec.sh"
   workflow_dispatch:
     inputs:
       tag:
@@ -44,6 +45,14 @@ permissions:
 concurrency:
   group: release-${{ github.event.inputs.tag || github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  # `make` syncs spec/render from ivynote/ivynote (private) before building.
+  # IVYNOTE_SPEC_TOKEN: a token with read access to ivynote/ivynote contents;
+  # without it builds fall back to the vendored spec/render with a warning.
+  # Release builds fail instead, so a release never ships a stale spec.
+  IVYNOTE_SPEC_TOKEN: ${{ secrets.IVYNOTE_SPEC_TOKEN }}
+  IVYNOTE_SPEC_STRICT: ${{ (startsWith(github.ref, 'refs/tags/v') || github.event.inputs.tag != '') && '1' || '0' }}
 
 jobs:
   meta:
@@ -144,8 +153,7 @@ jobs:
           echo "CI_TEST_KEYCHAIN=$KC" >> "$GITHUB_ENV"
 
       - name: Run IvynoteKit unit tests
-        working-directory: IvynoteKit
-        run: swift test
+        run: make test
 
       - name: Clean up test keychain
         if: always() && env.CI_TEST_KEYCHAIN != ''
@@ -176,8 +184,8 @@ jobs:
           command -v xcodegen >/dev/null 2>&1 || brew install xcodegen || brew install xcodegen
           xcodegen --version
 
-      - name: Generate Xcode project
-        run: xcodegen generate
+      - name: Sync render spec & generate Xcode project
+        run: make project
 
       - name: Configure signing
         id: sign
@@ -324,8 +332,8 @@ jobs:
           command -v xcodegen >/dev/null 2>&1 || brew install xcodegen || brew install xcodegen
           xcodegen --version
 
-      - name: Generate Xcode project
-        run: xcodegen generate
+      - name: Sync render spec & generate Xcode project
+        run: make project
 
       - name: Configure iOS signing
         id: sign

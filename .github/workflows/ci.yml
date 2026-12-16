@@ -52,9 +52,12 @@ jobs:
           grep -q '\$(MARKETING_VERSION)' App/Info.plist
           grep -q '\$(CURRENT_PROJECT_VERSION)' App/Info.plist
 
-          for s in packaging/*.sh; do
+          for s in packaging/*.sh scripts/*.sh; do
             bash -n "$s"
           done
+
+          make check-spec
+          make check-tokens
 
       - name: Prepare test keychain
         run: |
@@ -71,12 +74,10 @@ jobs:
           echo "CI_TEST_KEYCHAIN=$KC" >> "$GITHUB_ENV"
 
       - name: Run IvynoteKit unit tests
-        working-directory: IvynoteKit
-        run: swift test
+        run: make test
 
       - name: Verify IvynoteKit release build
-        working-directory: IvynoteKit
-        run: swift build -c release
+        run: make test-release
 
       - name: Clean up test keychain
         if: always() && env.CI_TEST_KEYCHAIN != ''
@@ -98,8 +99,8 @@ jobs:
           command -v xcodegen >/dev/null 2>&1 || brew install xcodegen || brew install xcodegen
           xcodegen --version
 
-      - name: Generate Xcode project
-        run: xcodegen generate
+      - name: Sync render spec & generate Xcode project
+        run: make project
 
       - name: Build macOS (Debug)
         run: |
@@ -157,8 +158,8 @@ jobs:
           command -v xcodegen >/dev/null 2>&1 || brew install xcodegen || brew install xcodegen
           xcodegen --version
 
-      - name: Generate Xcode project
-        run: xcodegen generate
+      - name: Sync render spec & generate Xcode project
+        run: make project
 
       - name: Build iOS Simulator (Debug)
         run: |

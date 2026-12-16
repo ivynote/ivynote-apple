@@ -30,6 +30,9 @@ targets:
         buildPhase: resources
     dependencies:
       - package: IvynoteKit
+        product: IvynoteKit
+      - package: IvynoteKit
+        product: IvynoteRender
     entitlements:
       path: App/Ivynote.entitlements
     info:

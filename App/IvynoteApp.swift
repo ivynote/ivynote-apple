@@ -33,6 +33,20 @@ struct RootView: View {
     @Environment(LibraryCatalog.self) private var catalog
 
     var body: some View {
+        #if DEBUG
+        if let fixturePath = UserDefaults.standard.string(forKey: "ivyRenderFixture"),
+           let markdown = try? String(contentsOfFile: fixturePath, encoding: .utf8) {
+            let isDark = UserDefaults.standard.string(forKey: "ivyRenderTheme") == "dark"
+            DebugRenderFixtureView(markdown: markdown, theme: isDark ? .dark : .light)
+        } else {
+            mainContent
+        }
+        #else
+        mainContent
+        #endif
+    }
+
+    private var mainContent: some View {
         Group {
             if let ref = catalog.active {
                 LibraryRoot(ref: ref)

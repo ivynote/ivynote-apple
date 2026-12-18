@@ -380,8 +380,8 @@ public enum RenderTokens {
     public static let version: Int = 1
     public static let sourceSHA256: String = "ae36fb397c76435486e41b3529b457b553a794792daf5feefa1e269b247c5b80"
     /// The ivynote version (git describe) and commit the render spec comes from.
-    public static let coreDescribe: String = "v0.3.1-1-gf472148"
-    public static let coreCommit: String = "f47214869fa09a937ebb2d56568ecaf157ea7008"
+    public static let coreDescribe: String = "v0.3.1-1-g91bf80a"
+    public static let coreCommit: String = "91bf80aa939f2469ce2f884a4264f68d03961766"
 
     public static let lightPalette = RenderPalette(
         canvas: RenderRGB(r: 247, g: 248, b: 249),

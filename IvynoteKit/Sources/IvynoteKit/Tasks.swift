@@ -84,7 +84,8 @@ public enum Tasks {
         return Repeat(every: n, unit: String(m.2), text: text.trimmingCharacters(in: .whitespaces))
     }
 
-    nonisolated(unsafe) private static let taskLine = /^(\s*(?:[-*+]|\d+[.)])\s+\[)([ xX])(\]\s?)(.*)$/
+    // A task line, also inside block quotes (`> - [ ] x`).
+    nonisolated(unsafe) private static let taskLine = /^(\s*(?:>\s*)*(?:[-*+]|\d+[.)])\s+\[)([ xX])(\]\s?)(.*)$/
     nonisolated(unsafe) private static let dueMark = /📅\s*(\d{4}-\d{2}-\d{2})(?:[ T](\d{1,2}):(\d{2}))?/
     nonisolated(unsafe) private static let doneMark = /\s*✅\s*(\d{4}-\d{2}-\d{2})/
     nonisolated(unsafe) private static let repeatMark = /🔁\s*([^📅✅⏳🛫➕⏫🔼🔽🔺⏬\n]*)/
@@ -272,12 +273,13 @@ public enum Tasks {
         return lines.joined(separator: "\n")
     }
 
-    /// Toggles the n-th task checkbox in source order (0-based), matching the
-    /// AST `item.task.index` numbering. Preserves due/repeat completion logic.
+    /// Toggles the task numbered `index` in the render AST (spec §2.4.7), as a
+    /// click on a rendered checkbox does. Finds the task by its source line, not
+    /// by counting task-looking lines. Preserves due/repeat completion logic.
     public static func toggleByIndex(_ body: String, index: Int, today: Date = Date(), calendar: Calendar = .current) -> String {
-        let tasks = parse(body)
-        guard index >= 0, index < tasks.count else { return body }
-        return toggle(body, line: tasks[index].line, today: today, calendar: calendar)
+        let lines = MarkdownParser.taskLines(body)
+        guard index >= 0, index < lines.count, lines[index] >= 0 else { return body }
+        return toggle(body, line: lines[index], today: today, calendar: calendar)
     }
 
     /// Parses a `YYYY-MM-DD` date string (and optional `HH:MM` time) into a `Due`.

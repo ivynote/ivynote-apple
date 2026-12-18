@@ -75,6 +75,15 @@ final class BackgroundUploadManager {
         }
     }
 
+    /// Before the app quits: everything on disk, then one push and pull for
+    /// synced libraries with changes waiting. Uploads stay queued on disk and
+    /// resume at the next launch. The caller bounds how long it waits.
+    func flushBeforeQuit() async {
+        for lib in libraries.values { lib.engine.persistNow() }
+        let targets = libraries.values.filter { !$0.ref.isLocal && $0.engine.state.pending > 0 }
+        for lib in targets { await lib.flush() }
+    }
+
     /// Stops and removes a library immediately (used before signing out or
     /// deleting a library from disk).
     func evict(_ libraryID: String) {

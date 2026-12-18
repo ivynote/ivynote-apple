@@ -45,6 +45,15 @@ stays thin.
   Protected notes are found by title only, cannot be shared, and take no part
   in the agenda or reminders.
 
+## Closing the window on the Mac
+
+Closing the main window keeps Ivynote running with a leaf icon in the menu
+bar (menu: 打开常青笔记 / 退出常青笔记); the Dock icon also brings the window
+back. Settings (⌘,) → 关闭窗口时 switches to quitting instead
+(`CloseBehavior`, `MacAppSupport.swift`). Every quit saves first and gives
+pending changes up to 3 seconds to reach the server; uploads stay queued and
+resume at the next launch.
+
 ## Getting started
 
 ```bash

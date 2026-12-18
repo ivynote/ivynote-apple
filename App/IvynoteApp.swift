@@ -3,6 +3,10 @@ import SwiftUI
 
 @main
 struct IvynoteApp: App {
+    #if os(macOS)
+    @NSApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
+    @AppStorage(CloseBehavior.defaultsKey) private var closeBehavior: CloseBehavior = .menuBar
+    #endif
     @Environment(\.scenePhase) private var scenePhase
     @State private var catalog: LibraryCatalog = {
         let c = LibraryCatalog()
@@ -12,18 +16,41 @@ struct IvynoteApp: App {
     @State private var uploads = BackgroundUploadManager()
 
     var body: some Scene {
-        WindowGroup {
+        WindowGroup(id: "main") {
             RootView()
                 .environment(catalog)
                 .environment(uploads)
                 .interfaceLanguage()
-                .task { uploads.scanPendingUploads(catalog: catalog) }
+                .task {
+                    #if os(macOS)
+                    appDelegate.uploads = uploads
+                    #endif
+                    uploads.scanPendingUploads(catalog: catalog)
+                }
                 .onChange(of: scenePhase) { _, phase in
                     uploads.handleScenePhase(phase, catalog: catalog)
                 }
         }
         #if os(macOS)
         .defaultSize(width: 1100, height: 760)
+        #endif
+
+        #if os(macOS)
+        Settings {
+            MacSettingsView()
+                .interfaceLanguage()
+        }
+
+        // Shown while closing the window keeps the app running, so it can be
+        // found and quit from the menu bar.
+        MenuBarExtra(L.appName, systemImage: "leaf", isInserted: Binding(
+            get: { closeBehavior == .menuBar },
+            // Removed from the menu bar by hand (⌘-drag): closing quits again.
+            set: { if !$0 { closeBehavior = .quit } }
+        )) {
+            MenuBarContent()
+                .interfaceLanguage()
+        }
         #endif
     }
 }

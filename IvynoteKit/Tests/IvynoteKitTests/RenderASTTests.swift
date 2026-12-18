@@ -183,6 +183,66 @@ final class RenderASTTests: XCTestCase {
         XCTAssertTrue(toggled2.contains("  - [x] nested"))
     }
 
+    /// Each task's checked state, in `index` order.
+    private func checks(_ doc: RenderDoc) -> [Bool] {
+        var out: [Int: Bool] = [:]
+        func walk(_ blocks: [RenderBlock]) {
+            for b in blocks {
+                switch b {
+                case .list(_, _, _, let items):
+                    for item in items {
+                        if let t = item.task { out[t.index] = t.checked }
+                        walk(item.children)
+                    }
+                case .blockquote(let children):
+                    walk(children)
+                default:
+                    break
+                }
+            }
+        }
+        walk(doc.children)
+        return out.keys.sorted().map { out[$0]! }
+    }
+
+    /// Spec §3: toggling task i and parsing again flips task i and no other.
+    func testToggleByIndexFlipsOnlyThatTaskInEveryFixture() throws {
+        let fixturesDir = Self.specDir.appendingPathComponent("fixtures", isDirectory: true)
+        let files = try FileManager.default.contentsOfDirectory(at: fixturesDir, includingPropertiesForKeys: nil)
+            .filter { $0.pathExtension == "md" }
+            .sorted { $0.lastPathComponent < $1.lastPathComponent }
+        XCTAssertTrue(files.contains { $0.lastPathComponent == "09-task-index.md" })
+        for url in files {
+            let name = url.lastPathComponent
+            let src = try String(contentsOf: url, encoding: .utf8)
+            let before = checks(MarkdownParser.parse(src))
+            XCTAssertEqual(MarkdownParser.taskLines(src).count, before.count, "\(name): task lines")
+            for (i, done) in before.enumerated() {
+                let toggled = Tasks.toggleByIndex(src, index: i)
+                // Checking a repeating task adds its next occurrence, open, above it.
+                let repeated = toggled.filter { $0 == "\n" }.count > src.filter { $0 == "\n" }.count
+                let want = Array(before[..<i]) + (repeated ? [false, true] : [!done]) + Array(before[(i + 1)...])
+                XCTAssertEqual(checks(MarkdownParser.parse(toggled)), want, "\(name): toggling task \(i)")
+            }
+        }
+    }
+
+    func testTaskLinesFollowTheAST() throws {
+        let src = try String(contentsOf: Self.specDir.appendingPathComponent("fixtures/09-task-index.md"), encoding: .utf8)
+        let lines = src.split(separator: "\n", omittingEmptySubsequences: false).map(String.init)
+        XCTAssertEqual(MarkdownParser.taskLines(src).map { lines[$0] }, [
+            "- [ ] first",
+            "  - [x] child of first",
+            "> - [ ] in a quote",
+            "> - [x] also in the quote",
+            "1. [ ] ordered",
+            "   > - [ ] in a quote inside an item",
+            "- [ ] last",
+        ])
+        XCTAssertEqual(MarkdownParser.taskLines("---\nt: 1\n---\n- [ ] a\n- [x] b"), [3, 4])
+        XCTAssertEqual(Tasks.toggleByIndex("- [ ] a", index: 1), "- [ ] a")
+    }
+
     func testDueAndRepeatDescriptions() {
         let today = Tasks.Due(year: 2026, month: 11, day: 14)
         let tomorrow = Tasks.Due(year: 2026, month: 11, day: 15, hour: 9, minute: 0)

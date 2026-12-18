@@ -30,6 +30,33 @@ public enum MarkdownParser {
         return RenderDoc(version: RenderAST.version, locked: false, properties: properties, children: blocks)
     }
 
+    /// The 0-based source line of each task, in `index` order (spec §2.4.7).
+    /// Lines count from the top of the whole note, front matter included, so a
+    /// toggle by index edits the line the AST numbered and not the n-th line
+    /// that merely looks like a task (in an HTML block, a nested fence or a
+    /// paragraph).
+    public static func taskLines(_ src: String) -> [Int] {
+        if NoteLock.isEncrypted(src) { return [] }
+        let text = src
+            .replacingOccurrences(of: "\r\n", with: "\n")
+            .replacingOccurrences(of: "\r", with: "\n")
+        let fm = Frontmatter.parse(text)
+        let offset = fm.map { parsed in text[..<parsed.bodyStart].filter { $0 == "\n" }.count } ?? 0
+        let body = fm.map { String(text[$0.bodyStart...]) } ?? text
+        var out: [Int] = []
+        // Pre-order, as convertListItems numbers a task before its subtasks.
+        func walk(_ markup: Markup) {
+            for child in markup.children {
+                if let item = child as? ListItem, item.checkbox != nil {
+                    out.append(item.range.map { offset + $0.lowerBound.line - 1 } ?? -1)
+                }
+                walk(child)
+            }
+        }
+        walk(Document(parsing: body, options: [.disableSmartOpts]))
+        return out
+    }
+
     private struct Context {
         let lines: [String]
         var taskIndex: Int = 0

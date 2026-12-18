@@ -45,21 +45,48 @@ public enum MarkdownParser {
         let body = fm.map { String(text[$0.bodyStart...]) } ?? text
         var out: [Int] = []
         // Pre-order, as convertListItems numbers a task before its subtasks.
-        func walk(_ markup: Markup) {
+        func walk(_ markup: Markup, inQuote: Bool) {
             for child in markup.children {
-                if let item = child as? ListItem, item.checkbox != nil {
+                if let item = child as? ListItem, isTask(item, inQuote: inQuote) {
                     out.append(item.range.map { offset + $0.lowerBound.line - 1 } ?? -1)
                 }
-                walk(child)
+                walk(child, inQuote: inQuote || child is BlockQuote)
             }
         }
-        walk(Document(parsing: body, options: [.disableSmartOpts]))
+        walk(Document(parsing: body, options: [.disableSmartOpts]), inQuote: false)
         return out
     }
 
     private struct Context {
         let lines: [String]
         var taskIndex: Int = 0
+        var quoteDepth: Int = 0
+    }
+
+    /// cmark-gfm leaves the task marker of a list item inside a block quote
+    /// (`> - [ ] x`) as text, where marked and commonmark-java read a task.
+    /// Returns whether such an item's first paragraph starts with a marker
+    /// (`[ ] `, `[x] `, `[X] `), and if so whether it is checked.
+    private static func quotedTaskMark(_ item: ListItem) -> Bool? {
+        guard let p = item.child(at: 0) as? Paragraph else { return nil }
+        var lead = ""
+        for child in p.inlineChildren {
+            guard let t = child as? Markdown.Text else { break }
+            lead += t.string
+            if lead.count >= 4 { break }
+        }
+        guard lead.count >= 4, lead.first == "[" else { return nil }
+        let chars = Array(lead.prefix(4))
+        guard chars[2] == "]", chars[3] == " " || chars[3] == "\t" else { return nil }
+        switch chars[1] {
+        case " ": return false
+        case "x", "X": return true
+        default: return nil
+        }
+    }
+
+    private static func isTask(_ item: ListItem, inQuote: Bool) -> Bool {
+        item.checkbox != nil || (inQuote && quotedTaskMark(item) != nil)
     }
 
     // MARK: - Block conversion
@@ -77,7 +104,10 @@ public enum MarkdownParser {
                 out.append(.paragraph(children: convertInlines(p.inlineChildren)))
 
             case let q as BlockQuote:
-                out.append(.blockquote(children: convertBlocks(q.blockChildren, ctx: &ctx)))
+                ctx.quoteDepth += 1
+                let children = convertBlocks(q.blockChildren, ctx: &ctx)
+                ctx.quoteDepth -= 1
+                out.append(.blockquote(children: children))
 
             case let ul as UnorderedList:
                 let items = Array(ul.listItems)
@@ -131,14 +161,20 @@ public enum MarkdownParser {
     private static func convertListItems(_ items: [ListItem], ctx: inout Context) -> [RenderListItem] {
         items.map { item in
             let taskInfo: RenderTaskInfo?
+            let quoted = item.checkbox == nil && ctx.quoteDepth > 0 ? quotedTaskMark(item) : nil
             if let checkbox = item.checkbox {
                 let idx = ctx.taskIndex
                 ctx.taskIndex += 1
                 taskInfo = RenderTaskInfo(checked: checkbox == .checked, index: idx)
+            } else if let checked = quoted {
+                let idx = ctx.taskIndex
+                ctx.taskIndex += 1
+                taskInfo = RenderTaskInfo(checked: checked, index: idx)
             } else {
                 taskInfo = nil
             }
             var children = convertBlocks(item.blockChildren, ctx: &ctx)
+            if quoted != nil { children = dropTaskMark(children) }
             if taskInfo != nil {
                 children = children.map { block in
                     if case .paragraph(let inlines) = block {
@@ -149,6 +185,16 @@ public enum MarkdownParser {
             }
             return RenderListItem(task: taskInfo, children: children)
         }
+    }
+
+    /// Removes the marker `quotedTaskMark` found from the first paragraph's text.
+    private static func dropTaskMark(_ blocks: [RenderBlock]) -> [RenderBlock] {
+        guard case .paragraph(var inlines)? = blocks.first, case .text(let text)? = inlines.first else { return blocks }
+        let rest = text.dropFirst(3).drop(while: { $0 == " " || $0 == "\t" })
+        if rest.isEmpty { inlines.removeFirst() } else { inlines[0] = .text(String(rest)) }
+        var out = blocks
+        out[0] = .paragraph(children: inlines)
+        return out
     }
 
     /// CommonMark §5.3 tight/loose detection using cmark-gfm source line ranges.

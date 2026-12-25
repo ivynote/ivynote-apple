@@ -104,6 +104,15 @@ public protocol Strings: Sendable {
     var about: String { get }
     var appVersion: String { get }
     var coreVersion: String { get }
+    // Mac: what closing the window does (Settings → General) and the menu bar item.
+    var general: String { get }
+    var closeWindowAction: String { get }
+    var closeToMenuBar: String { get }
+    var closeQuits: String { get }
+    var closeToMenuBarHint: String { get }
+    var closeQuitsHint: String { get }
+    var openApp: String { get }
+    var quitApp: String { get }
     var syncNow: String { get }
     var openAdmin: String { get }
     var signOut: String { get }
@@ -520,6 +529,14 @@ public struct ZhStrings: Strings {
     public let about = "关于"
     public let appVersion = "版本"
     public let coreVersion = "内核"
+    public let general = "通用"
+    public let closeWindowAction = "关闭窗口时"
+    public let closeToMenuBar = "保留在菜单栏，后台继续运行"
+    public let closeQuits = "直接退出"
+    public let closeToMenuBarHint = "点击菜单栏中的常青笔记图标或程序坞图标即可重新打开窗口；从菜单栏图标或 ⌘Q 彻底退出。"
+    public let closeQuitsHint = "关闭最后一个窗口即退出常青笔记，退出前会保存并尽量完成同步。"
+    public let openApp = "打开常青笔记"
+    public let quitApp = "退出常青笔记"
     public let syncNow = "立即同步"
     public let openAdmin = "打开管理后台"
     public let signOut = "退出登录"
@@ -997,6 +1014,14 @@ public struct EnStrings: Strings {
     public let about = "About"
     public let appVersion = "Version"
     public let coreVersion = "Core"
+    public let general = "General"
+    public let closeWindowAction = "When closing the window"
+    public let closeToMenuBar = "Keep running in the menu bar"
+    public let closeQuits = "Quit"
+    public let closeToMenuBarHint = "Click the Ivynote icon in the menu bar or the Dock icon to bring the window back; quit from the menu bar icon or with ⌘Q."
+    public let closeQuitsHint = "Closing the last window quits Ivynote, after saving and finishing sync where possible."
+    public let openApp = "Open Ivynote"
+    public let quitApp = "Quit Ivynote"
     public let syncNow = "Sync now"
     public let openAdmin = "Open admin console"
     public let signOut = "Sign out"

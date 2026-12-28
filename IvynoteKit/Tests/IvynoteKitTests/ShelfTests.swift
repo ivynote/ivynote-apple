@@ -63,6 +63,31 @@ import Testing
         #expect(more.filter { $0.kind == .note }.count == 130)
     }
 
+    @Test func longBranchesLoadUpToTheOpenNote() {
+        let map = Dictionary(uniqueKeysWithValues: folders.map { ($0.id, $0) })
+        // Newest first: "n1199" leads and "n0" is last.
+        var notes: [Note] = []
+        for i in 0..<1200 { notes.append(note("n\(i)", "N\(i)", folder: "fwork", updated: Millis(i + 1), tags: ["t1"])) }
+        for i in 0..<250 { notes.append(note("r\(i)", "R\(i)", folder: i % 2 == 0 ? "" : "gone", updated: Millis(i + 1))) }
+        for i in 0..<150 { notes.append(note("x\(i)", "X\(i)", folder: "fwork", trashed: Millis(i + 1))) }
+        func limits(_ key: String, _ from: [String: Int] = [:]) -> [String: Int] {
+            Shelf.limits(from, showing: key, folders: map, notes: notes, sortBy: .updated)
+        }
+        #expect(limits("fwork/n1100") == [:]) // the 100th, already listed
+        #expect(limits("fwork/n1099") == ["fwork": 200])
+        #expect(limits("fwork/n99") == ["fwork": 1200])
+        #expect(limits("/r0") == ["": 300]) // orphans count at the root
+        #expect(limits("t:t1/n1099") == ["t:t1": 200])
+        #expect(limits("v:trash/x0") == ["v:trash": 200])
+        // Never fewer than are shown, and nothing for what is not there.
+        #expect(limits("fwork/n1099", ["fwork": 500, "": 200]) == ["fwork": 500, "": 200])
+        #expect(limits("fwork/nope") == [:])
+        #expect(limits("fwork") == [:])
+
+        let rows = Shelf.build(folders: folders, notes: notes, tags: [], expanded: ["fwork"], sortBy: .updated, limits: limits("fwork/n99"))
+        #expect(rows.contains { $0.key == "fwork/n99" })
+    }
+
     @Test func sorting() {
         let notes = [note("a", "乙", updated: 1), note("b", "", updated: 3), note("c", "甲", updated: 2), note("d", "丙", pinned: true)]
         #expect(Shelf.sortNotes(notes, by: .updated).map(\.id) == ["d", "b", "c", "a"])

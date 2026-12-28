@@ -163,6 +163,34 @@ struct ShelfView: View {
     @State private var editingTag: Tag?
 
     var body: some View {
+        ScrollViewReader { proxy in
+            shelf
+                // The open note shows in the tree however it was opened: a
+                // link, the agenda, or a search, once that is over.
+                .onChange(of: selection) { showSelected(proxy) }
+                .onChange(of: searching) { showSelected(proxy) }
+        }
+    }
+
+    private var searching: Bool { !query.trimmingCharacters(in: .whitespaces).isEmpty }
+
+    /// Opens the branch of the selected note and scrolls the least it takes.
+    private func showSelected(_ proxy: ScrollViewProxy) {
+        guard let key = selection, let id = noteID(fromKey: key), let note = engine.notes[id] else { return }
+        // Keep what is loaded when the selection moves on.
+        limits = shownLimits
+        if !rows.contains(where: { $0.key == key }) {
+            expanded.formUnion(Shelf.revealKeys(for: note, folders: engine.folders))
+        }
+        guard !searching else { return }
+        Task {
+            // The rows just added have to be in the list first.
+            try? await Task.sleep(for: .milliseconds(50))
+            if selection == key, !searching { proxy.scrollTo(key) }
+        }
+    }
+
+    private var shelf: some View {
         List(selection: $selection) {
             // The library heads the shelf: what it is, how its sync stands,
             // and (as a menu) the way to another one.
@@ -175,7 +203,7 @@ struct ShelfView: View {
                     .listRowBackground(Color.clear)
                     #endif
             }
-            if query.trimmingCharacters(in: .whitespaces).isEmpty {
+            if !searching {
                 ForEach(rows) { row in
                     rowView(row)
                         .tag(row.key)
@@ -234,9 +262,16 @@ struct ShelfView: View {
         }
     }
 
+    /// `limits` with the selected note's page: from the first render on, so
+    /// that the list never sees a selection without a row.
+    private var shownLimits: [String: Int] {
+        guard let selection else { return limits }
+        return Shelf.limits(limits, showing: selection, folders: engine.folders, notes: Array(engine.notes.values), sortBy: sortBy)
+    }
+
     private var rows: [Shelf.Row] {
         Shelf.build(folders: Array(engine.folders.values), notes: Array(engine.notes.values), tags: Array(engine.tags.values),
-                    expanded: expanded, sortBy: sortBy, limits: limits)
+                    expanded: expanded, sortBy: sortBy, limits: shownLimits)
     }
 
     @ViewBuilder private var searchResults: some View {
@@ -249,7 +284,8 @@ struct ShelfView: View {
             ContentUnavailableView.search(text: q)
         } else {
             ForEach(hits.prefix(200)) { n in
-                NoteRow(note: n).tag("s/\(n.id)" as String?)
+                // Selected as its row in the tree, which shows it afterwards.
+                NoteRow(note: n).tag(Shelf.homeKey(for: n, folders: engine.folders) as String?)
             }
         }
     }

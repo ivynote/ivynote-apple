@@ -193,6 +193,29 @@ public enum Shelf {
         return rows
     }
 
+    /// `limits`, raised where needed so that the note row `key` is among the
+    /// rows of its branch: a long one lists only its first pages.
+    public static func limits(_ limits: [String: Int], showing key: String, folders: [String: Folder], notes: [Note],
+                              sortBy: SortBy) -> [String: Int] {
+        guard let slash = key.lastIndex(of: "/") else { return limits }
+        let parent = String(key[..<slash])
+        let id = String(key[key.index(after: slash)...])
+        let trash = parent == trashKey
+        let branch = notes.filter { n in
+            if trash || n.isTrashed { return trash && n.isTrashed }
+            if parent == pinnedKey { return n.pinned }
+            if parent.hasPrefix("t:") { return n.tags.contains(String(parent.dropFirst(2))) }
+            return parent.isEmpty ? folders[n.folderId] == nil : n.folderId == parent
+        }
+        let shown = limits[parent] ?? page
+        guard branch.count > shown,
+              let index = sortNotes(branch, by: sortBy, trash: trash).firstIndex(where: { $0.id == id }),
+              index >= shown else { return limits }
+        var out = limits
+        out[parent] = (index / page + 1) * page
+        return out
+    }
+
     /// The branches to open so that a note shows up where it lives.
     public static func revealKeys(for note: Note, folders: [String: Folder]) -> [String] {
         if note.isTrashed { return [trashKey] }
